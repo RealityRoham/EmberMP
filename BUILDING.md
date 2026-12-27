@@ -1,33 +1,42 @@
-# Building
-## Pre-requisites
-- A bash shell (git bash is sufficient for Windows)
-- [`git`](https://git-scm.com) available in your shell
-- PHP 8.2 or newer available in your shell
-- [`composer`](https://getcomposer.org) available in your shell
+# Build EmberMP from a checkout
 
-## Custom PHP binaries
-Because PocketMine-MP requires several non-standard PHP extensions and configuration, PMMP provides scripts to build custom binaries for running PocketMine-MP, as well as prebuilt binaries.
+[Release files](https://github.com/RealityRoham/EmberMP/releases) · [Running a test server](README.md#first-start) · [Test procedures](VALIDATION.md)
 
-- [Prebuilt binaries](https://github.com/pmmp/PHP-Binaries/releases)
-- [Compile scripts](https://github.com/pmmp/php-build-scripts) are provided as a submodule in the path `build/php`
+## 1. Prepare PHP
 
-If you use a custom binary, you'll need to replace `composer` usages in this guide with `path/to/your/php path/to/your/composer.phar`.
+Use Git, Composer 2 and a 64-bit thread-safe [PM5 PHP binary](https://github.com/pmmp/PHP-Binaries/releases). The Linux test build used PHP 8.4.16. Verify that both PHP and Composer use this runtime. If needed, replace each Composer invocation with `/path/to/php /path/to/composer.phar`.
 
-## Setting up environment
-1. `git clone https://github.com/pmmp/PocketMine-MP.git`
-2. `composer install`
+```bash
+git clone https://github.com/RealityRoham/EmberMP.git
+cd EmberMP
+git checkout v5.53.1-ember.2
+php -v
+php -m
+```
 
-## Checking out a different branch to build
-1. `git checkout <branch to checkout>`
-2. Re-run `composer install` to synchronize dependencies.
+Omit checkout to follow main. The release tag points at the exact source used for Preview 2. Run `git submodule update --init --recursive` for the upstream PHP build scripts, DevTools and ExamplePlugin. Building the server archive itself does not use those test and example directories.
 
-## Optimizing for release builds
-1. Add the flags `--no-dev --classmap-authoritative` to your `composer install` command. This will reduce build size and improve autoloading speed.
+## 2. Install locked dependencies
 
-## Building `PocketMine-MP.phar`
-Run `composer make-server` using your preferred PHP binary. It'll drop a `PocketMine-MP.phar` into the current working directory.
+```bash
+composer install --no-dev --classmap-authoritative --prefer-dist
+composer check-platform-reqs --no-dev
+```
 
-You can also use the `--out` option to change the output filename.
+NetherNet needs ext-webrtc. For a RakNet-only test runtime missing **only** that extension, append `--ignore-platform-req=ext-webrtc` to the install command. Confirm that the platform check reports no other missing requirements. Keep the lockfile. Repeat install after changing revisions so the loader and build metadata agree.
 
-## Running PocketMine-MP from source code
-Run `src/PocketMine.php` using your preferred PHP binary.
+## 3. Package and inspect
+
+```bash
+php -dphar.readonly=0 build/server-phar.php --git="$(git rev-parse HEAD)" --build=2 --out="$PWD/PocketMine-MP.phar"
+sha256sum PocketMine-MP.phar
+php tests/ember/light.php
+```
+
+The archive contains generated classes, resources, source and production dependencies. File timestamps can change a rebuild's checksum. Compare the published checksum to the published binary. For local builds, record the digest of your own output.
+
+## 4. Work on the source
+
+Switch to main, then run `composer install` with development dependencies for PHPUnit and PHPStan. Remove development dependencies with the production install before packaging again. Keep runtime data in a separate directory and use a disposable world for [circuit tests](VALIDATION.md).
+
+The site is static. Preview it with `python3 -m http.server 8000 --directory docs --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). The Persian view is available at [localhost in Persian](http://127.0.0.1:8000/?lang=fa).

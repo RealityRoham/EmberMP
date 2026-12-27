@@ -1,84 +1,47 @@
-<p align="center">
-	<a href="https://nethergames.org">
-		<!--[if IE]>
-			<img src="https://github.com/NetherGamesMC/PocketMine-MP/blob/stable/.github/readme/legacy-pocketmine.png" alt="The PocketMine-MP logo" title="PocketMine" loading="eager" />
-		<![endif]-->
-		<picture>
-			<source srcset="https://raw.githubusercontent.com/NetherGamesMC/PocketMine-MP/stable/.github/readme/pocketmine-dark-rgb.gif" media="(prefers-color-scheme: dark)">
-			<img src="https://raw.githubusercontent.com/NetherGamesMC/PocketMine-MP/stable/.github/readme/pocketmine-rgb.gif" loading="eager" />
-		</picture>
-	</a><br>
-	<b>A highly customisable, open source server software for Minecraft: Bedrock Edition written in PHP</b>
-</p>
+<p align="center"><a href="https://realityroham.github.io/EmberMP/"><img src="docs/assets/watchtower.webp" alt="EmberMP • a beacon above a voxel valley at dusk" width="100%"></a></p>
 
-<p align="center">
-	<a href="https://github.com/NetherGamesMC/PocketMine-MP/actions/workflows/main.yml"><img src="https://github.com/NetherGamesMC/PocketMine-MP/actions/workflows/main.yml/badge.svg" alt="CI" /></a>
-	<a href="https://github.com/axolotl-pm/PocketMine-MP/releases/latest"><img alt="GitHub release (latest SemVer)" src="https://img.shields.io/github/v/release/axolotl-pm/PocketMine-MP?label=release&sort=semver"></a>
-	<a href="https://nethergames.org/discord"><img src="https://img.shields.io/discord/276992368358457344?label=discord&color=7289DA&logo=discord" alt="Discord" /></a>
-	<br>
-	<a href="https://github.com/axolotl-pm/PocketMine-MP/releases"><img alt="GitHub all releases" src="https://img.shields.io/github/downloads/axolotl-pm/PocketMine-MP/total?label=downloads%40total"></a>
-	<a href="https://github.com/axolotl-pm/PocketMine-MP/releases/latest"><img alt="GitHub release (latest by SemVer)" src="https://img.shields.io/github/downloads/axolotl-pm/PocketMine-MP/latest/total?sort=semver"></a>
-</p>
+# EmberMP
 
-## What is this?
-PocketMine-MP is a highly customisable server software for Minecraft: Bedrock Edition, built from scratch in PHP, with over 10 years of history.
+A community fork of **PocketMine-MP** for Minecraft Bedrock. Build a test world, wire a lamp and refresh active plugins from the console.
 
-If you're looking to create a Minecraft: Bedrock server with **custom functionality**, look no further.
+[**Download Preview 2**](https://github.com/RealityRoham/EmberMP/releases/download/v5.53.1-ember.2/PocketMine-MP.phar) · [Checksums and releases](https://github.com/RealityRoham/EmberMP/releases) · [Website](https://realityroham.github.io/EmberMP/) · [راهنمای فارسی](https://realityroham.github.io/EmberMP/?lang=fa) · [Test report](VALIDATION.md)
 
-- 🧩 **Powerful plugin API** - extend and customise gameplay as you see fit
-- 🗺️ **Rich ecosystem** and **large developer community** - find plugins easily and learn to develop your own
-- 🌐 **Multi-world support** - offer a more varied game experience to players without transferring them to other server nodes
-- 🏎️ **Performance** - get 100+ players onto one server (depending on hardware and plugins)
-- ⤴️ **Continuously updated** - new Minecraft versions are usually supported within days
+> [!WARNING]
+> Both builds are experimental. Use a copy of your world and plugin data. Preview 2 targets Bedrock 26.70 with the PocketMine 5.53.1 development API. Test plugin compatibility before opening a public server.
 
-## :x: PocketMine-MP is NOT a vanilla Minecraft server software.
-**It is poorly suited to hosting vanilla survival servers.**
-It doesn't have many features from the vanilla game, such as vanilla world generation, redstone, mob AI, and various other things.
+| Build | What you can try |
+| --- | --- |
+| [Preview 2](https://github.com/RealityRoham/EmberMP/releases/tag/v5.53.1-ember.2) | All lighting changes, timed reload, dust, lamps, repeaters and basic comparator logic |
+| [Preview 1](https://github.com/RealityRoham/EmberMP/releases/tag/v5.53.1-ember.1) | Sky and block light, propagation pruning and cache accounting |
 
-If you just want to play **vanilla survival multiplayer**, consider using the [official Minecraft: Bedrock server software](https://minecraft.net/download/server/bedrock) instead of PocketMine-MP.
+## First start
 
-If that's not an option for you, you may be able to add some of PocketMine-MP's missing features using plugins from [Poggit](https://poggit.pmmp.io/plugins), or write plugins to implement them yourself.
+1. Install a [PM5 PHP runtime](https://github.com/pmmp/PHP-Binaries/releases) with the required native extensions. The test machine ran 64-bit Linux and PHP 8.4 ZTS using RakNet.
+2. Save the PHAR and its matching SHA256SUMS in a new directory. On Linux, run `sha256sum -c SHA256SUMS`.
+3. With the PM5 binary on PATH, run `php PocketMine-MP.phar --no-wizard`. The initial development-build check can stop the process after creating the configuration.
+4. In `pocketmine.yml`, set `enable-dev-builds: true` **under settings** in this test directory. Repeat the command. Use `status` to check the running server and `stop` to shut it down.
 
-## Getting Started
-- [Documentation](http://pmmp.readthedocs.org/)
-- [Installation instructions](https://pmmp.readthedocs.io/en/rtfd/installation.html)
-- [Docker image](https://github.com/pmmp/PocketMine-MP/pkgs/container/pocketmine-mp)
-- [Plugin repository](https://poggit.pmmp.io/plugins)
+## What happens during live reload?
 
-## Community & Support
-Join our [Discord](https://nethergames.org/discord) server to chat with other users and developers.
+An operator can type `/reload 10` in game or `reload 10` in the console. The permission is `pocketmine.command.reload`. Supply one integer between 1 and 3600. The number sets the countdown. Actual work begins at the next tick after the deadline and can take longer with heavy plugins.
 
-You can also post questions on [StackOverflow](https://stackoverflow.com/tags/pocketmine) under the tag `pocketmine`.
+- The core keeps ticking and leaves active worlds and network sessions open. Only one countdown can run at a time.
+- The server stages the pack stack, whitelist and server configuration and checks existing plugin YAML files. Invalid packs abort the refresh before plugins are disabled.
+- Active plugins shut down in reverse enable order. The server reloads existing config files, re-enables plugins in order and refreshes available commands. Check console errors for failures. Plugin side effects cannot be rolled back.
+- A plugin can still disconnect players, hold stale state or block the main thread. A real Bedrock player session has yet to be verified. Test each plugin on a staging server.
 
-## Developing Plugins
-If you want to write your own plugins, the following resources may be useful.
-Don't forget you can always ask our community if you need help.
+**Restart the process** after changing PHP code, plugin files, network bindings, workers or other startup settings. Online clients receive changed resource packs on reconnect.
 
- * [Developer documentation](https://devdoc.pmmp.io) - General documentation for PocketMine-MP plugin developers
- * [Latest release API documentation](https://apidoc.pmmp.io) - Doxygen API documentation generated for each release
- * [Latest bleeding-edge API documentation](https://apidoc-dev.pmmp.io) - Doxygen API documentation generated weekly from `major-next` branch
- * [DevTools](https://github.com/pmmp/DevTools/) - Development tools plugin for creating plugins
- * [ExamplePlugin](https://github.com/pmmp/ExamplePlugin/) - Example plugin demonstrating some basic API features
+## Try a circuit
 
-## Contributing to PocketMine-MP
-PocketMine-MP accepts community contributions! The following resources will be useful if you want to contribute to PocketMine-MP.
- * [Building and running PocketMine-MP from source](BUILDING.md)
- * [Contributing Guidelines](CONTRIBUTING.md)
+Place a redstone block, two pieces of dust and a lamp in a line on stone. The dust should read 15 and 14. Remove the source and the lamp should go dark after its scheduled delay. The [test fixture](tests/ember/CircuitProbe.php) also exercises stepped wire and directional components.
 
-New here? Check out [issues with the "Easy task" label](https://github.com/pmmp/PocketMine-MP/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22Easy%20task%22) for things you could work to familiarise yourself with the codebase.
+This preview implements a subset of Bedrock redstone. Indirect conduction, pistons, torch inversion, container comparators and exact short pulse behaviour are outside the tested scope.
 
-## Donate
-PocketMine-MP is free, but it requires a lot of time and effort from unpaid volunteers to develop. Donations enable us to keep delivering support for new versions and adding features your players love.
+## Development
 
-You can support development using the following methods:
+[Build from source](BUILDING.md) · [Contributing](CONTRIBUTING.md) · [Source history](https://github.com/RealityRoham/EmberMP/commits/main/) · [Upstream README](UPSTREAM.md)
 
-- [Patreon](https://www.patreon.com/pocketminemp)
-- Bitcoin (BTC): `bc1q2v5ngyf8ugyd55kqa9ep35g2rv342ueqm6ks33`
-- Stellar Lumens (XLM): `GAAC5WZ33HCTE3BFJFZJXONMEIBNHFLBXM2HJVAZHXXPYA3HP5XPPS7T`
+Based on [RoyalLandMc/PocketMine-MP](https://github.com/RoyalLandMc/PocketMine-MP/tree/d748a1f189e6972efc63471592d927f6f4381faf), with the original history, notices and submodule references preserved. Thanks to the PocketMine, NetherGames, Axolotl and RoyalLand contributors. Distributed under [LGPL-3.0](LICENSE). Independent of Mojang and Microsoft.
 
-Thanks for your support!
-
-## Licensing information
-This project is licensed under LGPL-3.0. Please see the [LICENSE](/LICENSE) file for details.
-
-pmmp/PocketMine are not affiliated with Mojang. All brands and trademarks belong to their respective owners. PocketMine-MP is not a Mojang-approved software, nor is it associated with Mojang.
+The site uses original AI-generated voxel artwork. [Jersey 10](docs/assets/Jersey10-OFL.txt) and [Vazirmatn](docs/assets/Vazirmatn-OFL.txt) ship under the SIL Open Font License.
