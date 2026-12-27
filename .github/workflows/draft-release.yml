@@ -15,7 +15,7 @@ on:
       - "src/VersionInfo.php"
   push:
     tags:
-      - "*"
+      - "upstream-*"
 
 env:
   PHP_VERSION: "8.4"

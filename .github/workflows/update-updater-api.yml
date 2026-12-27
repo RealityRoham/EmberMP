@@ -1,9 +1,6 @@
 name: Update update.axolotl-pm.org API info
 
 on:
-  release:
-    types:
-      - published
   workflow_dispatch:
     inputs:
       release:
