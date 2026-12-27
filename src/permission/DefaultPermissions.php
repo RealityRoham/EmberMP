@@ -73,6 +73,7 @@ abstract class DefaultPermissions{
 		$operatorRoot = self::registerNoArgsDesc(self::ROOT_OPERATOR, [$consoleRoot]);
 		$everyoneRoot = self::registerNoArgsDesc(self::ROOT_USER, [$operatorRoot]);
 
+		self::registerPermission(new Permission(Names::COMMAND_RELOAD, "Schedule live reload"), [$operatorRoot]);
 		self::registerNoArgsDesc(Names::COMMAND_DUMPMEMORY, [$consoleRoot]);
 
 		foreach([

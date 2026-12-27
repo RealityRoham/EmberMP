@@ -124,6 +124,17 @@ final class ServerConfigGroup{
 		$this->serverProperties->set($variable, $value ? "1" : "0");
 	}
 
+	/** @internal Validate replacements before changing the active configuration. */
+	public function reload() : void{
+		$yaml = clone $this->pocketmineYml;
+		$properties = clone $this->serverProperties;
+		$yaml->reload();
+		$properties->reload();
+		$this->pocketmineYml = $yaml;
+		$this->serverProperties = $properties;
+		$this->propertyCache = [];
+	}
+
 	public function save() : void{
 		if($this->serverProperties->hasChanged()){
 			$this->serverProperties->save();

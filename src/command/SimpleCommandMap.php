@@ -54,6 +54,7 @@ use pocketmine\command\defaults\SeedCommand;
 use pocketmine\command\defaults\SetWorldSpawnCommand;
 use pocketmine\command\defaults\SpawnpointCommand;
 use pocketmine\command\defaults\StatusCommand;
+use pocketmine\command\defaults\ReloadCommand;
 use pocketmine\command\defaults\StopCommand;
 use pocketmine\command\defaults\TeleportCommand;
 use pocketmine\command\defaults\TellCommand;
@@ -126,6 +127,7 @@ class SimpleCommandMap implements CommandMap{
 			new SetWorldSpawnCommand(),
 			new SpawnpointCommand(),
 			new StatusCommand(),
+			new ReloadCommand(),
 			new StopCommand(),
 			new TeleportCommand(),
 			new TellCommand(),

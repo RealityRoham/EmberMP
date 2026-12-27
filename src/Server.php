@@ -242,6 +242,8 @@ class Server{
 	private Config $whitelist;
 
 	private bool $isRunning = true;
+	private ?int $reloadDeadline = null;
+	private int $reloadSeconds = 0;
 
 	private bool $hasStopped = false;
 	private bool $hasForceShutdown = false;
@@ -1987,8 +1989,60 @@ class Server{
 	}
 
 	/**
-	 * Tries to execute a server tick
+	 * Schedule a single reload using a monotonic wall clock.
 	 */
+	public function scheduleLiveReload(int $seconds) : bool{
+		if(!$this->isRunning || $this->reloadDeadline !== null || $seconds < 1 || $seconds > 3600){
+			return false;
+		}
+		$this->reloadDeadline = \hrtime(true) + $seconds * 1_000_000_000;
+		$this->reloadSeconds = $seconds;
+		$this->broadcastMessage("Live reload in " . $seconds . "s. Stay connected.");
+		return true;
+	}
+
+	private function tickLiveReload() : void{
+		$seconds = (int) \ceil(($this->reloadDeadline - \hrtime(true)) / 1_000_000_000);
+		if($seconds > 0){
+			if($seconds !== $this->reloadSeconds && ($seconds <= 10 || $seconds % 30 === 0)){
+				$this->broadcastTip("Live reload in $seconds...");
+			}
+			$this->reloadSeconds = $seconds;
+			return;
+		}
+
+		// Run only between ticks, never inside a plugin's command or scheduler callback.
+		try{
+			$packs = new ResourcePackManager(Path::join($this->dataPath, "resource_packs"), $this->logger, true);
+			$list = clone $this->whitelist;
+			$list->reload();
+			foreach($this->pluginManager->getPlugins() as $plugin){
+				$file = Path::join($plugin->getDataFolder(), "config.yml");
+				if($plugin->isEnabled() && $plugin instanceof \pocketmine\plugin\PluginBase && \is_file($file)){
+					new Config($file, Config::YAML);
+				}
+			}
+			$this->configGroup->reload();
+			$this->resourceManager = $packs;
+			$this->whitelist = $list;
+			$failed = $this->pluginManager->restartEnabledPlugins();
+			foreach($this->getOnlinePlayers() as $player){
+				$player->getNetworkSession()->syncAvailableCommands();
+			}
+			if($failed === []){
+				$this->broadcastMessage("Live reload complete.");
+			}else{
+				$this->logger->error("Reload failures: " . \implode(", ", $failed));
+				$this->broadcastMessage("Reload finished with plugin errors. Check the console.");
+			}
+		}catch(\Throwable $error){
+			$this->logger->logException($error);
+			$this->broadcastMessage("Live reload failed. Check the console.");
+		}finally{
+			$this->reloadDeadline = null;
+		}
+	}
+
 	private function tick() : void{
 		$tickTime = microtime(true);
 		if(($tickTime - $this->nextTick) < -0.025){ //Allow half a tick of diff
@@ -1998,6 +2052,9 @@ class Server{
 		Timings::$serverTick->startTiming();
 
 		++$this->tickCounter;
+		if($this->reloadDeadline !== null && $this->isRunning){
+			$this->tickLiveReload();
+		}
 
 		Timings::$scheduler->startTiming();
 		$this->pluginManager->tickSchedulers($this->tickCounter);

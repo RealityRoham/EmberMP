@@ -493,6 +493,48 @@ class PluginManager{
 		return true; //TODO: maybe this should be an error?
 	}
 
+	/**
+	 * @internal
+	 * @return list<string> names of plugins with lifecycle failures
+	 */
+	public function restartEnabledPlugins() : array{
+		// Snapshot actual enable order. Keep previously disabled plugins offline.
+		$active = $this->enabledPlugins;
+		$failed = [];
+		foreach(\array_reverse($active, true) as $name => $plugin){
+			try{
+				$this->disablePlugin($plugin);
+			}catch(\Throwable $error){
+				$this->server->getLogger()->logException($error);
+				$failed[$name] = true;
+			}
+		}
+		foreach($active as $name => $plugin){
+			try{
+				foreach($plugin->getDescription()->getDepend() as $dependency){
+					if(!isset($this->enabledPlugins[$dependency])){
+						throw new \RuntimeException("$name requires $dependency");
+					}
+				}
+				if($plugin instanceof PluginBase && \is_file(Path::join($plugin->getDataFolder(), "config.yml"))){
+					$plugin->reloadConfig();
+				}
+				if(!$this->enablePlugin($plugin)){
+					$failed[$name] = true;
+				}
+			}catch(\Throwable $error){
+				$this->server->getLogger()->logException($error);
+				$failed[$name] = true;
+				try{
+					$this->disablePlugin($plugin);
+				}catch(\Throwable $cleanup){
+					$this->server->getLogger()->logException($cleanup);
+				}
+			}
+		}
+		return \array_keys($failed);
+	}
+
 	public function disablePlugins() : void{
 		while(count($this->enabledPlugins) > 0){
 			foreach($this->enabledPlugins as $plugin){
@@ -526,9 +568,15 @@ class PluginManager{
 				}
 			}
 
-			$plugin->onEnableStateChange(false);
-			$plugin->getScheduler()->shutdown();
-			HandlerListManager::global()->unregisterAll($plugin);
+			try{
+				$plugin->onEnableStateChange(false);
+			}finally{
+				try{
+					$plugin->getScheduler()->shutdown();
+				}finally{
+					HandlerListManager::global()->unregisterAll($plugin);
+				}
+			}
 		}
 	}
 

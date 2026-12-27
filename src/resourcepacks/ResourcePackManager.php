@@ -69,7 +69,7 @@ class ResourcePackManager{
 	/**
 	 * @param string $path Path to resource-packs directory.
 	 */
-	public function __construct(string $path, \Logger $logger){
+	public function __construct(string $path, \Logger $logger, bool $strict = false){
 		$this->path = $path;
 
 		if(!file_exists($this->path)){
@@ -97,6 +97,9 @@ class ResourcePackManager{
 
 		foreach(Utils::promoteKeys($resourceStack) as $pos => $pack){
 			if(!is_string($pack) && !is_int($pack) && !is_float($pack)){
+				if($strict){
+					throw new ResourcePackException("Invalid entry in resource stack at $pos");
+				}
 				$logger->critical("Found invalid entry in resource pack list at offset $pos of type " . gettype($pack));
 				continue;
 			}
@@ -109,6 +112,9 @@ class ResourcePackManager{
 					//TODO: we should use Uuid in ResourcePack interface directly but that would break BC
 					//for now we need to validate this here to make sure it doesn't cause crashes later on
 					throw new ResourcePackException("Invalid UUID ($index)");
+				}
+				if($strict && isset($this->uuidList[$index])){
+					throw new ResourcePackException("Duplicate pack UUID $index");
 				}
 				$this->uuidList[$index] = $newPack;
 				$this->resourcePacks[] = $newPack;
@@ -127,6 +133,9 @@ class ResourcePackManager{
 					$this->encryptionKeys[$index] = $key;
 				}
 			}catch(ResourcePackException $e){
+				if($strict){
+					throw $e;
+				}
 				$logger->critical("Could not load resource pack \"$pack\": " . $e->getMessage());
 			}
 		}
