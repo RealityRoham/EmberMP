@@ -26,7 +26,9 @@ final class CircuitProbe extends PluginBase{
 		$spawn = $world->getSpawnLocation();
 		$x = ($spawn->getFloorX() & ~15) + 2;
 		$z = ($spawn->getFloorZ() & ~15) + 2;
-		$world->loadChunk($x >> 4, $z >> 4);
+		if($world->loadChunk($x >> 4, $z >> 4) === null){
+			$world->setChunk($x >> 4, $z >> 4, new \pocketmine\world\format\Chunk([], true));
+		}
 		for($i = 0; $i <= 6; ++$i){
 			foreach([0, 3, 6, 9] as $row){
 				$world->setBlockAt($x + $i, 109, $z + $row, B::STONE());
