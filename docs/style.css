@@ -17,8 +17,8 @@ nav{height:74px;gap:26px;font-size:15px;font-weight:600}
 .brand span,h1 span,footer span,.inline a,.report,details a,.terminal a{color:var(--fire)}
 .links{gap:34px}
 .lang{font:600 15px Vazir;padding:4px 10px}
-.repo{border:1px solid #47516a;padding:6px 15px;box-shadow:0 3px #020508}
-.hero{background:linear-gradient(90deg,#090f20c4,transparent 71%),linear-gradient(0deg,#090f205e,transparent 50%),url(assets/watchtower.webp) center 52%/cover}
+.repo{direction:ltr;border:1px solid #47516a;padding:6px 15px;box-shadow:0 3px #020508}
+.hero{background:linear-gradient(90deg,#090f20c4,transparent 71%),linear-gradient(0deg,#090f205e,transparent 50%),url(assets/watchtower.webp) center top/cover}
 .hero .wrap{min-height:clamp(490px,43vw,670px);display:flex;align-items:center;direction:ltr}
 .copy{max-width:560px;padding:70px 0}
 .tag,.eyebrow,.strip,.bar,.terminal small{font:bold 12px/1.4 monospace;letter-spacing:1.6px;color:var(--fire)}
