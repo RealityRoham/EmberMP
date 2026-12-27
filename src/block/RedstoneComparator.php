@@ -103,5 +103,32 @@ class RedstoneComparator extends Flowable implements AnalogRedstoneSignalEmitter
 		return $block->getAdjacentSupportType(Facing::DOWN) !== SupportType::NONE;
 	}
 
-	//TODO: redstone functionality
+	public function onNearbyBlockChange() : void{
+		$world = $this->position->getWorld();
+		if(!$this->canBeSupportedAt($this)){
+			$world->useBreakOn($this->position);
+			return;
+		}
+		if($this->calculateOutput() !== $this->signalStrength){
+			$world->scheduleDelayedBlockUpdate($this->position, 2);
+		}
+	}
+
+	private function calculateOutput() : int{
+		$rear = RedstonePower::input($this->getSide($this->facing), $this->facing);
+		$lateral = 0;
+		foreach([true, false] as $clockwise){
+			$side = Facing::rotateY($this->facing, $clockwise);
+			$lateral = \max($lateral, RedstonePower::input($this->getSide($side), $side));
+		}
+		return $this->isSubtractMode ? \max(0, $rear - $lateral) : ($rear >= $lateral ? $rear : 0);
+	}
+
+	public function onScheduledUpdate() : void{
+		$level = $this->calculateOutput();
+		if($level !== $this->signalStrength || $this->powered !== ($level > 0)){
+			$this->setOutputSignalStrength($level)->setPowered($level > 0);
+			$this->position->getWorld()->setBlock($this->position, $this);
+		}
+	}
 }

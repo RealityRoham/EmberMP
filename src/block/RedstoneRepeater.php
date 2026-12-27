@@ -99,5 +99,36 @@ class RedstoneRepeater extends Flowable implements PoweredByRedstone, Horizontal
 		return $block->getAdjacentSupportType(Facing::DOWN) !== SupportType::NONE;
 	}
 
-	//TODO: redstone functionality
+	public function onNearbyBlockChange() : void{
+		$world = $this->position->getWorld();
+		if(!$this->canBeSupportedAt($this)){
+			$world->useBreakOn($this->position);
+			return;
+		}
+		$locked = false;
+		foreach([true, false] as $clockwise){
+			$side = Facing::rotateY($this->facing, $clockwise);
+			$block = $this->getSide($side);
+			if(($block instanceof self || $block instanceof RedstoneComparator) && RedstonePower::input($block, $side) > 0){
+				$locked = true;
+				break;
+			}
+		}
+		if($locked !== $this->locked){
+			$world->setBlock($this->position, $this->setLocked($locked));
+		}
+		if(!$locked && $this->powered !== $this->hasInput()){
+			$world->scheduleDelayedBlockUpdate($this->position, 2 * $this->delay);
+		}
+	}
+
+	private function hasInput() : bool{
+		return RedstonePower::input($this->getSide($this->facing), $this->facing) > 0;
+	}
+
+	public function onScheduledUpdate() : void{
+		if(!$this->locked && $this->powered !== ($power = $this->hasInput())){
+			$this->position->getWorld()->setBlock($this->position, $this->setPowered($power));
+		}
+	}
 }

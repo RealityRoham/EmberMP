@@ -35,6 +35,23 @@ class RedstoneLamp extends Opaque implements PoweredByRedstone, Lightable{
 		$w->bool($this->powered);
 	}
 
+	public function onNearbyBlockChange() : void{
+		$world = $this->position->getWorld();
+		if(RedstonePower::isPowered($this)){
+			if(!$this->powered){
+				$world->setBlock($this->position, $this->setLit());
+			}
+		}elseif($this->powered){
+			$world->scheduleDelayedBlockUpdate($this->position, 4);
+		}
+	}
+
+	public function onScheduledUpdate() : void{
+		if($this->powered && !RedstonePower::isPowered($this)){
+			$this->position->getWorld()->setBlock($this->position, $this->setLit(false));
+		}
+	}
+
 	public function getLightLevel() : int{
 		return $this->powered ? 15 : 0;
 	}

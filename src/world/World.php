@@ -2222,6 +2222,17 @@ class World implements ChunkManager{
 				$this->updateAllLight($x, $y, $z);
 			}
 			$this->internalNotifyNeighbourBlockUpdate($x, $y, $z);
+			// Include stepped dust on strength changes and non-player removals.
+			if($block->getTypeId() === BlockTypeIds::REDSTONE_WIRE || ($before >> Block::INTERNAL_STATE_DATA_BITS) === BlockTypeIds::REDSTONE_WIRE){
+				foreach(Facing::HORIZONTAL as $side){
+					[$dx, , $dz] = Facing::OFFSET[$side];
+					foreach([-1, 1] as $dy){
+						if($this->getBlockAt($x + $dx, $y + $dy, $z + $dz) instanceof \pocketmine\block\RedstoneWire){
+							$this->tryAddToNeighbourUpdateQueue($x + $dx, $y + $dy, $z + $dz);
+						}
+					}
+				}
+			}
 		}
 
 		$this->timings->setBlock->stopTiming();

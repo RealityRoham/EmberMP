@@ -34,9 +34,9 @@ use pocketmine\item\Item;
 use pocketmine\item\VanillaItems;
 use pocketmine\math\Axis;
 use pocketmine\math\Facing;
-use pocketmine\player\Player;
 use pocketmine\utils\AssumptionFailedError;
 use function intdiv;
+use function max;
 
 class RedstoneWire extends Flowable implements AnalogRedstoneSignalEmitter{
 	use AnalogRedstoneSignalEmitterTrait;
@@ -94,7 +94,13 @@ class RedstoneWire extends Flowable implements AnalogRedstoneSignalEmitter{
 	public function onNearbyBlockChange() : void{
 		if(!$this->canBeSupportedAt($this)){
 			$this->position->getWorld()->useBreakOn($this->position);
-		}elseif($this->recalculateConnections()){
+		}else{
+			$changed = $this->recalculateConnections();
+			$level = $this->calculatePower();
+			if(!$changed && $level === $this->signalStrength){
+				return;
+			}
+			$this->signalStrength = $level;
 			$this->position->getWorld()->setBlock($this->position, $this);
 		}
 	}
@@ -103,30 +109,26 @@ class RedstoneWire extends Flowable implements AnalogRedstoneSignalEmitter{
 		return $block->getAdjacentSupportType(Facing::DOWN)->hasEdgeSupport();
 	}
 
-	public function onPostPlace() : void{
-		$this->updateDiagonalWires();
-	}
-
-	public function onBreak(Item $item, ?Player $player = null, array &$returnedItems = []) : bool{
-		$result = parent::onBreak($item, $player, $returnedItems);
-		$this->updateDiagonalWires();
-		return $result;
-	}
-
-	/**
-	 * Wires stepping up or down to this one aren't direct neighbours, so they don't get a block update when it changes.
-	 * TODO: this isn't done when the wire is removed without being broken (e.g. by explosions)
-	 */
-	private function updateDiagonalWires() : void{
-		$world = $this->position->getWorld();
-		foreach($this->position->sidesAroundAxis(Axis::Y) as $side){
-			foreach([$side->up(), $side->down()] as $diagonal){
-				$block = $world->getBlock($diagonal);
-				if($block instanceof RedstoneWire && $block->recalculateConnections()){
-					$world->setBlock($block->position, $block);
-				}
+	private function calculatePower() : int{
+		$canClimb = !self::isConductor($this->getSide(Facing::UP));
+		$level = 0;
+		foreach(Facing::OFFSET as $side => $_){
+			$near = $this->getSide($side);
+			$level = max($level, RedstonePower::input($near, $side, true));
+			if($level === 15){
+				break;
+			}
+			if($side === Facing::UP || $side === Facing::DOWN || $near instanceof self){
+				continue;
+			}
+			if($canClimb && ($above = $near->getSide(Facing::UP)) instanceof self){
+				$level = max($level, $above->getOutputSignalStrength() - 1);
+			}
+			if(!self::isConductor($near) && ($below = $near->getSide(Facing::DOWN)) instanceof self){
+				$level = max($level, $below->getOutputSignalStrength() - 1);
 			}
 		}
+		return $level;
 	}
 
 	private static function isConductor(Block $block) : bool{
@@ -135,7 +137,7 @@ class RedstoneWire extends Flowable implements AnalogRedstoneSignalEmitter{
 	}
 
 	private static function connectsTo(Block $block, int $facing) : bool{
-		if($block instanceof RedstoneRepeater){
+		if($block instanceof RedstoneRepeater || $block instanceof RedstoneComparator){
 			return Facing::axis($block->getFacing()) === Facing::axis($facing);
 		}
 		return $block instanceof RedstoneSignalEmitter;
