@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EmberMP • Minecraft Bedrock server software</title>
+<meta name="description" content="Run a PocketMine-MP test server with live plugin reload, sky and block lighting, and redstone circuits. Get EmberMP builds and setup instructions.">
+<meta property="og:image" content="https://realityroham.github.io/EmberMP/assets/watchtower.webp">
+<link rel="icon" href="assets/ember.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="font" type="font/ttf" href="assets/Jersey10.ttf" crossorigin>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="brand" dir="ltr" href="#home"><img src="assets/ember.svg" width="31" height="31" alt="">EMBER<span>MP</span></a>
+<div class="links"><a href="#engine" data-fa="امکانات">Features</a><a href="#start" data-fa="نصب">Get started</a><a href="#faq" data-fa="پرسش‌ها">FAQ</a></div>
+<button class="lang" lang="fa" id="lang">فارسی</button>
+<a class="repo" href="https://github.com/RealityRoham/EmberMP">GitHub ↗</a>
+</nav></header>
+<main id="home">
+<div class="hero"><div class="wrap"><div class="copy">
+<div class="tag" dir="ltr"><i></i> 5.53.1 &nbsp; / &nbsp; PREVIEW 02</div>
+<h1 dir="ltr">EMBER<span>MP</span></h1>
+<p data-fa="سرور ماینکرفت بدراک بر پایهٔ PocketMine-MP، با نورپردازی پویا، مدارهای ردستون و بارگذاری مجدد پلاگین‌ها در حین بازی.">A PocketMine-MP server for Minecraft Bedrock with dynamic lighting, redstone circuits and live plugin reloads.</p>
+<div class="actions"><a class="btn" href="https://github.com/RealityRoham/EmberMP/releases/download/v5.53.1-ember.2/PocketMine-MP.phar" data-fa="دانلود سرور ↓">↓ Download PHAR</a><a class="btn muted" href="#start" data-fa="راهنمای نصب">Setup guide</a></div>
+</div></div></div>
+<div class="strip"><div class="wrap" dir="ltr"><span>BEDROCK <b>26.70</b></span><span>PHP <b>8.4 ZTS</b></span><span>API <b>5.x</b></span><span>LICENSE <b>LGPL 3.0</b></span></div></div>
+<section class="wrap" id="engine">
+<div class="eyebrow">01 / ENGINE</div>
+<h2 data-fa="درون سرور چه می‌گذرد؟">Inside the server</h2>
+<div class="cards">
+<article><svg viewBox="0 0 16 16"><path fill="#ffad41" d="M5 0h6v2h2v2h2v7h-2v2h-2v2H5v-2H3v-2H1V4h2V2h2z"/><path fill="#fff6ad" d="M5 3h6v2h2v5h-2v2H5v-2H3V5h2z"/><path fill="#ffd34e" d="M6 4h3v3h3v2H8v2H6z"/></svg>
+<h3 data-fa="نور آسمان و بلوک‌ها">Dynamic lighting</h3><p data-fa="نور مشعل از مرز چانک عبور می‌کند. تغییراتی مثل چرخش یک بلوک، اگر اثری روی نور نداشته باشند، محاسبهٔ دوباره را اجرا نمی‌کنند.">Light crosses chunk boundaries. A block can rotate without recalculating light when its emission and opacity stay the same.</p></article>
+<article><svg viewBox="0 0 16 16"><path fill="#992535" d="M1 11h2V9h2V6h2V3h3v3h2v2h2v3h2v2h-3v1H3v-1H1z"/><path fill="#ff5247" d="M3 11h2V9h2V6h3v2h2v2h1v2H3zM1 6h2v2H1zm12-3h2v2h-2z"/><path fill="#ffb5a2" d="M6 9h2v2H6zm2-3h2v2H8z"/></svg>
+<h3 data-fa="مدارهای ردستون">Redstone circuits</h3><p data-fa="قدرت سیگنال روی هر سیم یک واحد کم می‌شود. مدار را با سیم پلکانی، ریپیتر، مقایسه‌گر و لامپ امتحان کن.">Route a signal uphill, delay it with a repeater or compare two inputs. Dust loses one level per step and lamps turn off after four ticks.</p></article>
+<article><svg viewBox="0 0 16 16"><path fill="#61ddbb" d="M4 1h8v2h2V1h2v6H10V5h2V4H5v1H3v2H0V4h2V3h2zM0 9h6v2H4v1h7v-1h2V9h3v3h-2v1h-2v2H4v-2H2v2H0z"/></svg>
+<h3 data-fa="ریلود زمان‌دار">Live reload</h3><p data-fa="با دستور ‎/reload 10‎ شمارش معکوس شروع می‌شود. بعد از ده ثانیه سرور تنظیمات را می‌خواند و پلاگین‌های فعال را دوباره راه‌اندازی می‌کند.">Run <code>/reload 10</code> to start a countdown. After ten seconds the server reads configuration and restarts enabled plugins in order.</p></article>
+</div></section>
+<section class="wrap setup" id="start"><div>
+<div class="eyebrow">02 / QUICK START</div><h2 data-fa="راه‌اندازی سرور آزمایشی">Start a test server</h2>
+<ol>
+<li><span data-fa="از دنیاها نسخهٔ پشتیبان بگیر و یک پوشهٔ خالی برای تست بساز.">Back up your worlds and create an empty test directory.</span></li>
+<li><span data-fa="باینری PHP مخصوص PM5 و فایل PHAR را بگیر. مقدار SHA-256 را با فایل ریلیز مقایسه کن.">Get the PM5 PHP runtime and server PHAR. Compare the SHA-256 checksum with the release file.</span>
+<div class="inline"><a href="https://github.com/pmmp/PHP-Binaries/releases">PHP ↗</a> <a href="https://github.com/RealityRoham/EmberMP/releases/download/v5.53.1-ember.2/SHA256SUMS">SHA256SUMS ↗</a></div></li>
+<li data-fa="فرمان را اجرا کن. در فایل pocketmine.yml زیر settings گزینهٔ enable-dev-builds را روی true بگذار و دوباره اجرا کن.">Run the command below. In <code>pocketmine.yml</code>, set <code>settings.enable-dev-builds</code> to <code>true</code> and run it again.</li>
+</ol>
+</div><div class="terminal" dir="ltr">
+<div class="bar">▣ &nbsp; SERVER CONSOLE</div>
+<div class="line"><small>01 &nbsp; / &nbsp; PHP ON PATH</small><code>php PocketMine-MP.phar --no-wizard</code><button data-copy>Copy</button></div>
+<div class="line"><small>02 &nbsp; / &nbsp; IN GAME • OP</small><code>/reload 10</code><button data-copy>Copy</button></div>
+<a href="https://github.com/RealityRoham/EmberMP/blob/main/BUILDING.md" data-fa="راهنمای ساخت از سورس ↗">Build from source ↗</a></div></section>
+<section id="faq" class="wrap"><div class="eyebrow">03 / FIELD NOTES</div><h2 data-fa="پیش از شروع">Before you play</h2>
+<details open><summary data-fa="آیا بازیکن‌ها هنگام ریلود در سرور می‌مانند؟">Do players stay connected?</summary><p data-fa="هسته هنگام ریلود شبکه و دنیاها را باز نگه می‌دارد. اتصال بازیکن واقعی هنوز آزمایش نشده و پلاگین ناسازگار ممکن است بازیکن را بیرون بیندازد. برای تغییر کد PHP سرور را ری‌استارت کن. پک تازه با اتصال دوباره دریافت می‌شود.">The core keeps worlds and networking active. A live Bedrock session remains untested and plugins can still disconnect players. Restart for PHP code changes. Reconnect for updated client packs.</p></details>
+<details><summary data-fa="کدام نسخه را دانلود کنم؟">Which build should I use?</summary><p data-fa="نسخهٔ دوم شامل تغییرات نسخهٔ اول و امکانات ریلود و ردستون است. هر دو آزمایشی‌اند. روی لینوکس با RakNet تست شدند.">Preview 2 includes Preview 1 lighting and adds reload and circuits. Both are experimental. The test environment used Linux and RakNet.</p><a href="https://github.com/RealityRoham/EmberMP/releases" data-fa="همهٔ نسخه‌ها ↗">All releases ↗</a></details>
+<details><summary data-fa="ردستون چقدر کامل است؟">How complete is redstone?</summary><p data-fa="مسیرهای مستقیم و پلکانی، لامپ، ریپیتر و مقایسه‌گر پایه پیاده شده‌اند. پیستون‌ها، رفتار همهٔ بلوک‌ها و زمان‌بندی دقیق بدراک تضمین نمی‌شوند.">Direct and stepped dust, lamps, delayed repeaters and basic comparators are implemented. Pistons, all forms of indirect power and exact Bedrock pulse timing are outside this preview.</p></details>
+<a class="report" href="https://github.com/RealityRoham/EmberMP/blob/main/VALIDATION.md" data-fa="نتایج آزمون‌ها ↗">Read the test report ↗</a>
+</section>
+</main>
+<footer><div class="wrap"><b dir="ltr">EMBER<span>MP</span></b><small data-fa="پروژه‌ای مستقل بر پایهٔ PocketMine-MP، بدون وابستگی به Mojang یا Microsoft.">Independent PocketMine-MP fork. Unaffiliated with Mojang or Microsoft.</small><a href="https://github.com/RoyalLandMc/PocketMine-MP">Upstream ↗</a></div></footer>
+</body></html>
