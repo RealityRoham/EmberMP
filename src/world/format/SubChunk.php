@@ -107,19 +107,19 @@ class SubChunk{
 	public function getBiomeArray() : PalettedBlockArray{ return $this->biomes; }
 
 	public function getBlockSkyLightArray() : LightArray{
-		return $this->skyLight ??= LightArray::fill(15);
+		return $this->skyLight ??= LightArray::fill(0);
 	}
 
 	public function setBlockSkyLightArray(LightArray $data) : void{
-		$this->skyLight = LightArray::fill(15);
+		$this->skyLight = $data;
 	}
 
 	public function getBlockLightArray() : LightArray{
-		return $this->blockLight ??= LightArray::fill(15);
+		return $this->blockLight ??= LightArray::fill(0);
 	}
 
 	public function setBlockLightArray(LightArray $data) : void{
-		$this->blockLight = LightArray::fill(15);
+		$this->blockLight = $data;
 	}
 
 	/**
