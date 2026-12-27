@@ -105,7 +105,11 @@ abstract class LightUpdate{
 	}
 
 	public function execute() : int{
+		if($this->updateNodes === []){
+			return 0;
+		}
 		$context = $this->prepareNodes();
+		$this->updateNodes = [];
 
 		$touched = 0;
 		$lightArray = null;
@@ -137,9 +141,9 @@ abstract class LightUpdate{
 		while(!$context->spreadQueue->isEmpty()){
 			$touched++;
 			[$x, $y, $z] = $context->spreadQueue->dequeue();
-			$from = $context->spreadVisited[World::blockHash($x, $y, $z)];
-
-			unset($context->spreadVisited[World::blockHash($x, $y, $z)]);
+			$hash = World::blockHash($x, $y, $z);
+			$from = $context->spreadVisited[$hash];
+			unset($context->spreadVisited[$hash]);
 
 			$moveStatus = $subChunkExplorer->moveTo($x, $y, $z);
 			if($moveStatus === SubChunkExplorerStatus::INVALID){
@@ -152,7 +156,7 @@ abstract class LightUpdate{
 			assert($lightArray !== null);
 
 			$newAdjacentLight = $lightArray->get($x & SubChunk::COORD_MASK, $y & SubChunk::COORD_MASK, $z & SubChunk::COORD_MASK);
-			if($newAdjacentLight <= 0){
+			if($newAdjacentLight <= self::BASE_LIGHT_FILTER){
 				continue;
 			}
 
@@ -209,12 +213,16 @@ abstract class LightUpdate{
 		$ly = $y & SubChunk::COORD_MASK;
 		$lz = $z & SubChunk::COORD_MASK;
 		$current = $lightArray->get($lx, $ly, $lz);
+		// All states absorb at least one level. Avoid a palette lookup on saturated edges.
+		if($current >= $newAdjacentLevel - self::BASE_LIGHT_FILTER){
+			return;
+		}
 		$potentialLight = $newAdjacentLevel - ($this->lightFilters[$subChunk->getBlockStateId($lx, $ly, $lz)] ?? self::BASE_LIGHT_FILTER);
 
 		if($current < $potentialLight){
 			$lightArray->set($lx, $ly, $lz, $potentialLight);
 
-			if(!isset($context->spreadVisited[$index = World::blockHash($x, $y, $z)]) && $potentialLight > 1){
+			if($potentialLight > 1 && !isset($context->spreadVisited[$index = World::blockHash($x, $y, $z)])){
 				//Track where this node was lit from, to avoid checking the source again when we propagate from here
 				//TODO: In the future it might be worth tracking more than one adjacent source face in case multiple
 				//nodes try to light the same node. However, this is a rare case since the vast majority of calls are

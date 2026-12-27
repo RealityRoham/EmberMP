@@ -2164,7 +2164,7 @@ class World implements ChunkManager{
 		}
 		$chunkX = $x >> Chunk::COORD_BIT_SIZE;
 		$chunkZ = $z >> Chunk::COORD_BIT_SIZE;
-		if($this->loadChunk($chunkX, $chunkZ) === null){ //current expected behaviour is to try to load the terrain synchronously
+		if(($targetChunk = $this->loadChunk($chunkX, $chunkZ)) === null){ //current expected behaviour is to try to load the terrain synchronously
 			throw new WorldException("Cannot set a block in un-generated terrain");
 		}
 
@@ -2184,14 +2184,17 @@ class World implements ChunkManager{
 		$block = clone $block;
 
 		$block->position($this, $x, $y, $z);
+		$before = $update ? $targetChunk->getBlockStateId($x & Chunk::COORD_MASK, $y, $z & Chunk::COORD_MASK) : null;
 		$block->writeStateToWorld();
 		$pos = new Vector3($x, $y, $z);
 
 		$chunkHash = World::chunkHash($chunkX, $chunkZ);
 		$relativeBlockHash = World::chunkBlockHash($x, $y, $z);
 
-		unset($this->blockCache[$chunkHash][$relativeBlockHash]);
-		$this->blockCacheSize--;
+		if(isset($this->blockCache[$chunkHash][$relativeBlockHash])){
+			unset($this->blockCache[$chunkHash][$relativeBlockHash]);
+			--$this->blockCacheSize;
+		}
 		unset($this->blockCollisionBoxCache[$chunkHash][$relativeBlockHash]);
 		//blocks like fences have collision boxes that reach into neighbouring blocks, so we need to invalidate the
 		//caches for those blocks as well
@@ -2211,7 +2214,13 @@ class World implements ChunkManager{
 		}
 
 		if($update){
-			$this->updateAllLight($x, $y, $z);
+			// Wire strength and most orientation changes have identical optical properties.
+			$registry = $this->blockStateRegistry;
+			if(($registry->light[$before] ?? null) !== $registry->light[$stateId] ||
+				($registry->lightFilter[$before] ?? null) !== $registry->lightFilter[$stateId] ||
+				isset($registry->blocksDirectSkyLight[$before]) !== isset($registry->blocksDirectSkyLight[$stateId])){
+				$this->updateAllLight($x, $y, $z);
+			}
 			$this->internalNotifyNeighbourBlockUpdate($x, $y, $z);
 		}
 
